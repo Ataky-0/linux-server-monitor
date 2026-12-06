@@ -50,4 +50,70 @@ jobs:
           args: >
             -Dsonar.organization=${{ steps.auth.outputs.organization }}
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+  deploy:
+    name: Deploy to Killercoda
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
 
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Create virtual environment
+        run: |
+          python -m venv "$HOME/linux-server-monitor-venv"
+
+      - name: Install dependencies
+        run: |
+          "$HOME/linux-server-monitor-venv/bin/python" -m pip install --upgrade pip
+          "$HOME/linux-server-monitor-venv/bin/pip" install -r requirements.txt
+
+      - name: Prepare application directory
+        run: |
+          mkdir -p "$HOME/linux-server-monitor"
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='db.sqlite3' \
+            ./ "$HOME/linux-server-monitor/"
+
+      - name: Apply database migrations
+        run: |
+          cd "$HOME/linux-server-monitor"
+          "$HOME/linux-server-monitor-venv/bin/python" manage.py migrate --noinput
+
+      - name: Start application
+        run: |
+          cd "$HOME/linux-server-monitor"
+
+          if [ -f "$HOME/linux-server-monitor.pid" ] && kill -0 "$(cat "$HOME/linux-server-monitor.pid")" 2>/dev/null; then
+            kill "$(cat "$HOME/linux-server-monitor.pid")"
+            sleep 2
+          fi
+
+          nohup "$HOME/linux-server-monitor-venv/bin/python" \
+            manage.py runserver 0.0.0.0:8000 --noreload \
+            > "$HOME/linux-server-monitor.log" 2>&1 &
+
+          echo $! > "$HOME/linux-server-monitor.pid"
+
+      - name: Health check
+        run: |
+          for attempt in {1..10}; do
+            if curl -fsS http://127.0.0.1:8000/schema/ > /dev/null; then
+              echo "Application is healthy!"
+              exit 0
+            fi
+
+            echo "Waiting for application... ($attempt/10)"
+            sleep 3
+          done
+
+          echo "Application failed to start."
+          cat "$HOME/linux-server-monitor.log"
+          exit 1
