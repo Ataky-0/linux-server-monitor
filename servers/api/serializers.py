@@ -1,6 +1,7 @@
-from rest_framework import serializers
-from servers.models import Server, Metric, Incident
 from django.utils import timezone
+from rest_framework import serializers
+
+from servers.models import Server, Metric, Incident
 
 class ServerSerializer(serializers.ModelSerializer):
     class Meta:
@@ -69,4 +70,3 @@ class IncidentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Incident
         fields = "__all__"
-

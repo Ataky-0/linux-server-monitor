@@ -8,7 +8,6 @@ from servers.models import Server, Metric, Incident
 def api_client():
     return APIClient()
 
-
 @pytest.fixture
 def server():
     return Server.objects.create(
@@ -18,7 +17,6 @@ def server():
         operating_system="Arch Linux",
         status="offline",
     )
-
 
 @pytest.mark.django_db
 def test_create_server(api_client):
@@ -37,7 +35,6 @@ def test_create_server(api_client):
     assert response.status_code == 201
     assert Server.objects.count() == 1
 
-
 @pytest.mark.django_db
 def test_list_servers(api_client, server):
     response = api_client.get("/servers/")
@@ -45,7 +42,6 @@ def test_list_servers(api_client, server):
     assert response.status_code == 200
     assert len(response.data) == 1
     assert response.data[0]["name"] == "Servidor de Teste"
-
 
 @pytest.mark.django_db
 def test_update_server(api_client, server):
@@ -59,7 +55,6 @@ def test_update_server(api_client, server):
 
     server.refresh_from_db()
     assert server.name == "Servidor Atualizado"
-
 
 @pytest.mark.django_db
 def test_reject_invalid_metric(api_client, server):
@@ -77,7 +72,6 @@ def test_reject_invalid_metric(api_client, server):
 
     assert response.status_code == 400
     assert Metric.objects.count() == 0
-
 
 @pytest.mark.django_db
 def test_create_incident_automatically(api_client, server):
@@ -97,4 +91,3 @@ def test_create_incident_automatically(api_client, server):
     assert Metric.objects.count() == 1
     assert Incident.objects.count() == 1
     assert Incident.objects.first().severity == "high"
-

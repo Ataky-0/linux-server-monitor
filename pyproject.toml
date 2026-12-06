@@ -1,0 +1,22 @@
+[tool.pylint.main]
+py-version = "3.11"
+ignore = ["venv", ".git", "__pycache__", "migrations"]
+load-plugins = ["pylint_django"]
+django-settings-module = "config.settings"
+
+[tool.pylint.messages_control]
+disable = [
+    "missing-module-docstring",
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "too-few-public-methods",
+    "too-many-ancestors",
+    "redefined-outer-name",
+    "unused-argument",
+    "imported-auth-user",
+    "import-outside-toplevel",
+    "arguments-renamed",
+]
+
+[tool.pylint.format]
+max-line-length = 100
