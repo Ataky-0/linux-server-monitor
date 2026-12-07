@@ -60,14 +60,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
       - name: Create virtual environment
         run: |
-          python -m venv "$HOME/linux-server-monitor-venv"
+          python3.11 -m venv "$HOME/linux-server-monitor-venv"
 
       - name: Install dependencies
         run: |
@@ -87,20 +82,13 @@ jobs:
           cd "$HOME/linux-server-monitor"
           "$HOME/linux-server-monitor-venv/bin/python" manage.py migrate --noinput
 
-      - name: Start application
+      - name: Restart application
         run: |
-          cd "$HOME/linux-server-monitor"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
 
-          if [ -f "$HOME/linux-server-monitor.pid" ] && kill -0 "$(cat "$HOME/linux-server-monitor.pid")" 2>/dev/null; then
-            kill "$(cat "$HOME/linux-server-monitor.pid")"
-            sleep 2
-          fi
-
-          nohup "$HOME/linux-server-monitor-venv/bin/python" \
-            manage.py runserver 0.0.0.0:8000 --noreload \
-            > "$HOME/linux-server-monitor.log" 2>&1 &
-
-          echo $! > "$HOME/linux-server-monitor.pid"
+          systemctl --user restart linux-server-monitor
+          systemctl --user status linux-server-monitor --no-pager
 
       - name: Health check
         run: |
