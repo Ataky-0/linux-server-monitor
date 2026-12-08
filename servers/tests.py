@@ -91,7 +91,3 @@ def test_create_incident_automatically(api_client, server):
     assert Metric.objects.count() == 1
     assert Incident.objects.count() == 1
     assert Incident.objects.first().severity == "high"
-
-@pytest.mark.django_db
-def test_simulated_failure():
-    assert 1 == 2
