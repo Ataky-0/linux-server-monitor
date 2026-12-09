@@ -50,6 +50,7 @@ jobs:
           args: >
             -Dsonar.organization=${{ steps.auth.outputs.organization }}
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.qualitygate.wait=true
   deploy:
     name: Deploy to Killercoda
     needs: quality

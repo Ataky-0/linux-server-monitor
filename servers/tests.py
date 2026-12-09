@@ -91,3 +91,34 @@ def test_create_incident_automatically(api_client, server):
     assert Metric.objects.count() == 1
     assert Incident.objects.count() == 1
     assert Incident.objects.first().severity == "high"
+
+
+@pytest.mark.django_db
+def test_server_str(server):
+    assert str(server) == "Servidor de Teste"
+
+
+@pytest.mark.django_db
+def test_metric_str(server):
+    metric = Metric.objects.create(
+        server=server,
+        cpu_usage=50,
+        memory_usage=60,
+        disk_usage=70,
+        uptime=3600,
+    )
+
+    expected = f"Métricas de {server.name} - {metric.collected_at}"
+
+    assert str(metric) == expected
+
+
+@pytest.mark.django_db
+def test_incident_str(server):
+    incident = Incident.objects.create(
+        server=server,
+        description="CPU usage too high",
+        severity="high",
+    )
+
+    assert str(incident) == "high: Servidor de Teste"
